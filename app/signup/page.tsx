@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Mail, Lock, User, Loader2, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
+import { supabase } from '@/lib/supabase';
 import { ExamMindLogo } from '@/components/ExamMindLogo';
 import { ExamStationeryRow } from '@/components/ExamStationeryRow';
 import { StickyNote } from '@/components/StickyNote';
@@ -26,6 +27,7 @@ export default function SignUpPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [checkEmail, setCheckEmail] = useState(false);
   // Honeypot state: bots fill the off-screen "website" field; humans never see it.
   const [website, setWebsite] = useState('');
   const openedAt = useRef(Date.now());
@@ -62,12 +64,25 @@ export default function SignUpPage() {
     }
 
     setLoading(true);
-    const { error: err } = await signUp(email, password, fullName.trim());
-    setLoading(false);
-    if (err) {
-      setError(err);
-    } else {
-      router.push('/exam-profile');
+    try {
+      const { error: err } = await signUp(email, password, fullName.trim());
+      if (err) {
+        if (/email rate limit exceeded|rate limit/i.test(err)) {
+          setError('The email service is temporarily at its sending limit. Please try again later.');
+        } else if (/email address not authorized/i.test(err)) {
+          setError('This email cannot receive confirmation messages yet. Contact the app administrator.');
+        } else {
+          setError(err);
+        }
+        return;
+      }
+      const { data } = await supabase.auth.getSession();
+      if (data.session) router.push('/exam-profile');
+      else setCheckEmail(true);
+    } catch {
+      setError('Could not create your account right now. Please try again later.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -114,6 +129,11 @@ export default function SignUpPage() {
               <span className="h-px flex-1 bg-border" />
             </div>
 
+            {checkEmail ? (
+              <div role="status" className="rounded-lg bg-muted/50 p-4 text-sm">
+                Check your inbox for a confirmation link. After confirming, return here to sign in. Check your spam folder if it does not arrive.
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} className="relative space-y-4">
               <HoneypotField value={website} onChange={setWebsite} />
               <div className="space-y-2">
@@ -192,10 +212,11 @@ export default function SignUpPage() {
                 )}
               </Button>
             </form>
+            )}
 
             <div className="mt-4 flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">No email verification required — you can sign in immediately</span>
+              <span className="text-xs text-muted-foreground">Email verification may be required before you can sign in.</span>
             </div>
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
