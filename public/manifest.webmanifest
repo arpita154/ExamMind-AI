@@ -1,0 +1,14 @@
+{
+  "name": "ExamMind AI",
+  "short_name": "ExamMind",
+  "description": "AI study and exam prep assistant — answers from your PDFs with page citations, MCQs, flashcards, mock tests and an exam calendar.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4ecdc",
+  "theme_color": "#27304d",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
